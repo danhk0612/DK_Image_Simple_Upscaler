@@ -22,6 +22,7 @@ internal sealed class MainForm : Form
     private readonly NumericUpDown _sharpen = new();
     private readonly Label _status = new();
     private readonly Label _engineStatus = new();
+    private readonly Button _openButton = new() { Text = "이미지 열기", AutoSize = true };
     private readonly Button _processButton = new();
     private readonly Button _saveButton = new();
     private readonly Button _engineButton = new();
@@ -51,8 +52,7 @@ internal sealed class MainForm : Form
 
     private void BuildUi()
     {
-        var openButton = new Button { Text = "이미지 열기", AutoSize = true };
-        openButton.Click += (_, _) => OpenImage();
+        _openButton.Click += (_, _) => OpenImage();
 
         ConfigureCombo(_modeCombo, 138, ["Text/UI Safe", "AI General", "AI Anime"]);
         _modeCombo.SelectedIndexChanged += (_, _) => UpdateModeUi();
@@ -89,7 +89,7 @@ internal sealed class MainForm : Form
         _engineStatus.Margin = new Padding(8, 8, 4, 0);
 
         var primaryRow = CreateToolbarRow();
-        primaryRow.Controls.Add(openButton);
+        primaryRow.Controls.Add(_openButton);
         primaryRow.Controls.Add(CreateSeparator());
         AddField(primaryRow, "모드", _modeCombo);
         AddField(primaryRow, "크기", _sizeCombo);
@@ -558,6 +558,8 @@ internal sealed class MainForm : Form
 
     private void SetBusy(bool busy, string? text)
     {
+        _openButton.Enabled = !busy;
+        AllowDrop = !busy;
         _processButton.Enabled = !busy;
         _saveButton.Enabled = !busy && _result is not null;
         _sizeCombo.Enabled = !busy;
@@ -574,12 +576,14 @@ internal sealed class MainForm : Form
 
     private void OnDragEnter(object? sender, DragEventArgs e)
     {
-        if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true) e.Effect = DragDropEffects.Copy;
+        e.Effect = AllowDrop && e.Data?.GetDataPresent(DataFormats.FileDrop) == true
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
     }
 
     private void OnDragDrop(object? sender, DragEventArgs e)
     {
-        if (e.Data?.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        if (AllowDrop && e.Data?.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
             LoadImage(files[0]);
     }
 
